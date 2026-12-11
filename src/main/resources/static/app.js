@@ -99,8 +99,14 @@ async function mutate(method, suffix, body) {
 
 function updateCardChoices() {
   const selected = [...$('players').querySelectorAll('input[type=radio]:checked')];
+
   $('players').querySelectorAll('input[type=radio]').forEach(input => {
-    input.disabled = selected.some(other => other.name !== input.name && other.value === input.value);
+    input.disabled = selected.some(other =>
+        other.name !== input.name && other.value === input.value
+    );
+
+    // Track selection to allow deselection.
+    input.dataset.selected = String(input.checked);
   });
 }
 
@@ -121,6 +127,7 @@ function renderSetupPlayers() {
     input.required = true;
     input.autocomplete = 'off';
     input.value = previous[i]?.name || '';
+
     field.append(label, input, element('div', '', 'Choose a card'));
     const options = element('div', 'card-options');
     for (const card of cards) {
@@ -131,6 +138,12 @@ function renderSetupPlayers() {
       radio.value = card.id;
       radio.required = true;
       radio.checked = previous[i]?.card === card.id;
+      radio.addEventListener('click', () => {
+        if (radio.dataset.selected === 'true') {
+          radio.checked = false;
+        }
+        updateCardChoices();
+      });
       const face = element('span', 'card-face');
       const img = cardImage(card.id);
       img.alt = '';
