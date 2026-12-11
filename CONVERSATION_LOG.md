@@ -1,0 +1,66 @@
+# DutchBlitzScorer — Conversation log
+
+Chronological record of the implementation discussion. User text is transcribed below; assistant entries are summaries rather than verbatim transcripts. This file will be extended during the three implementation stages.
+
+## 2026-12-11 — Planning / initial request
+
+### User
+
+> I need to create a complete monolithic application for part 1 of an assignment, in one deployable system. In the attached cs5800_monolith_dutchblitzscorer.docx I give the project context, requirements, use cases, architecture, and UML diagrams. I need it to use the seven design patterns listed and describe in the code the benefit of use it for this application. This is will be a Dutch Blitz score keeper application titled DutchBlitzScorer. I don't have a lot of time so can we break the code generation into only 3 stages? Before code generation can you look through all this information and let us do a quick back and forth on any extra clarity or specifications you need? Can you keep a live .md file of any important updates, steps, or requirement changes as well as any refactoring that is done, where each is in the code, and briefly justify why it is useful. I also need an .md to document our conversation. I need you to implement the complete application according to the attached specification. Prioritize simplicity and readability. Implement all seven specified design patterns and follow the UML diagrams and REST API. Write tests covering all acceptance criteria. Do not introduce additional functionality, dependencies, databases, or architectural complexity. The entire application must run as one executable JAR.
+>
+> I attached some inspiration for the scoreboard styling design. I would like the scoreboard to have a column for each person's name and if they are in the lead show a crown icon to the right to their name (if ties put crown on multiple). I also attached what the card options look like, can you create/copy the cards and allow user to select card they are using, after they enter their name and then show a the icon (transparent but with the right color) of each associated card to the left of the player's name in the first row.
+>
+> I am not sure what the color theme should be for the game, at a step before you generate the code can you give me a lot of options to see what would look good?
+
+Attachments: `cs5800_monolith_dutchblitzscorer.docx`, a violet glassmorphism table reference, and a photograph of original Dutch Blitz cards (four symbols).
+
+### Assistant — planning response (summary)
+
+- Reviewed the full specification; identified six use cases, 14 acceptance criteria, three UML diagrams, seven named design patterns and five REST endpoints.
+- Confirmed Java 19.0.1, Spring Boot 3.2.x, Maven, JUnit 5, plain browser UI, and in-memory layered monolith running from one JAR. No extra dependencies or infrastructure planned beyond the specified stack.
+- Proposed three implementation stages: core/patterns; REST/UI; acceptance testing/refactoring/packaging.
+- Identified that card selection is in UC-1 but missing from Player and the start-game API. Proposed a backward-compatible optional `cards` array with distinct default cards for name-only API requests and explicit selection in the UI.
+- Identified that correction use cases mention choosing a row, but the API and overall rules restrict corrections to the last round. Proposed latest-round-only edit/delete controls.
+- Proposed showing no crown before the first round and crowns for all tied highest totals thereafter; distinguish leader from completed-game winner.
+- Proposed allowing duplicate names with distinct IDs and cards, and asked about unique card choices, leader-crown timing, round input layout, and preferred color theme.
+- Created 12 static theme concepts with sample scoreboard, four original line-art card symbols and tied leaders. Theme preview is a planning artifact, not working game code.
+- Created `PROJECT_LOG.md` and this conversation record. No application code, tests, JAR, or refactoring yet. Awaiting user preferences before Stage 1.
+
+## 2026-12-11 — UI preferences and correction scope
+
+### User
+
+> 4. I like option 07 minimal cream, but can you make the icons look more identical to the ones on the cards?
+> 5. Can you give me some options for style of the four card symbols inspired by the image?
+> 6. I agree with your recomendations except I would like the user to be able to edit/delete any round.
+
+### Assistant — response summary
+
+- Confirmed Minimal Cream and the prior recommended defaults (unique card selection, backward-compatible cards array, duplicate names allowed, crowns after the first round, inline entry).
+- Accepted editing/deleting any round, including after completion, superseding the original latest-round restriction. Proposed targeted round-number endpoints and keeping /last as compatibility aliases; proposed sequential renumbering after deletion.
+- Updated planned UML responsibilities and acceptance-test coverage; all seven patterns retained.
+- Prepared visual style options for more faithful green pump, blue plow, red buggy and yellow bucket artwork; final icon style pending selection. No application code generated.
+
+## 2026-12-11 — Card symbols and crown
+
+### User
+
+> I like option D minimal line art also for the crown can we use just a basic crown outline, not gold?
+
+### Assistant — response summary
+
+- Confirmed option D for the four card symbols and a basic unfilled neutral charcoal crown instead of gold. The crown remains beside every tied leader after the first round.
+- Updated the project and conversation logs. Visual planning is complete; Stage 1 has not yet started.
+
+## 2026-12-11 — Stage 1 implementation
+
+### User
+
+> Let's begin stage 1
+
+### Assistant — response summary
+
+- Implemented Maven project, Spring Boot entry point and wiring, all seven documented design patterns, models, facade, immutable snapshots and in-memory store, using the approved card selection and any-round correction changes.
+- Added JUnit 5 tests for the original acceptance criteria at the core layer and additional approved requirements. Selected Spring Boot 3.2.12 within the specified range, `long` cumulative totals for overflow safety, and synchronized facade operations for atomicity. No extra runtime dependencies beyond the requested stack.
+- Compiled the dependency-free core for Java 19 using installed JDK 21 and ran 22 independent standalone scenarios, all passing. Maven and JUnit were unavailable and Maven Central could not be resolved, so Spring Boot startup and real Maven/JUnit execution remain unverified. AC-5 visual rendering and AC-14 non-integer JSON validation are deferred to REST/UI stages.
+- Packaged Stage 1 source, tests, README, standalone results, project log and this conversation log. No UI, REST endpoints or verified executable JAR yet; no actual refactoring performed during initial implementation. Next: Stage 2 REST and UI integration.

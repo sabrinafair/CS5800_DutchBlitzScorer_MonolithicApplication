@@ -1,0 +1,157 @@
+# DutchBlitzScorer — Living project log
+
+## 2026-12-11 — Pre-implementation review
+
+**Status:** Planning only. No application source code, tests, executable JAR, or refactoring has been produced yet. This log is intended to be updated during each implementation stage, not automatically between turns.
+
+**Source specification:** `cs5800_monolith_dutchblitzscorer.docx` (all seven pages, UC-1–UC-6, AC-1–AC-14, class/sequence/component UML, design patterns, REST API). UI references: supplied violet glassmorphism scoreboard and photograph of four original Dutch Blitz card symbols.
+
+### Original document baseline (superseded where noted in the latest decision entry)
+
+- Java JDK 19.0.1, Spring Boot 3.2.x, Maven, JUnit 5, plain HTML/CSS/JS.
+- One executable JAR, one JVM, one local HTTP server; static UI served by Spring Boot. In-memory storage only; restart clears game. No authentication, databases, external APIs, or separate frontend deployment.
+- One current game, 2–4 players with stable IDs and nonblank names; a valid new game replaces the previous game only after validation.
+- Each round contains exactly one signed integer score per player. Round history is authoritative; totals are derived. Invalid operations leave data unchanged.
+- Highest total at or above 75 wins; tied leaders share the win. A completed game rejects additional rounds. Only the latest round may be edited/deleted, including after completion; corrections reevaluate winners and may reactivate the game.
+- Five REST endpoints: POST /api/game, GET /api/game, POST /api/game/rounds, PUT /api/game/rounds/last, DELETE /api/game/rounds/last. HTTP 400 for invalid input, 404 for missing game, 409 for invalid state/no round. Success 200 or 201 for creation.
+
+### New UI requirements from user
+
+| ID | Requirement | Intended location | Reason |
+|---|---|---|---|
+| UI-1 | Each player selects their Dutch Blitz deck/card symbol after entering their name. | Static setup UI; proposed domain Player field and start-game request | Links each physical deck to a scoreboard column. |
+| UI-2 | Transparent colored deck icon to the left of each name; four symbols based on provided image (green pump, blue plow, red buggy, yellow bucket). | Static SVG assets and scoreboard header | Quickly distinguishes players. |
+| UI-3 | Crown to right of highest-scoring player's name; tied leaders each get a crown. | Static scoreboard renderer, derived from totals | Shows the current leader before a winner is declared. |
+| UI-4 | Scoreboard has one column per player; visual inspiration is glassmorphism with a color theme selected before coding. | Static HTML/CSS/JS | Readable presentation and visual coherence. |
+
+### Original proposed specification clarifications — resolved in the latest decision entry
+
+1. Preserve the documented POST /api/game `{"names":["Alice","Bob"]}` contract. Add an optional parallel `cards` array, e.g. `{"names":["Alice","Bob"],"cards":["GREEN_PUMP","BLUE_PLOW"]}`; if omitted, assign distinct defaults in fixed order. Require an explicit card selection in the UI. Add `card` to Player and each player in GameSnapshot. Validate length and allowed symbols before replacing an existing game. Proposed: no duplicate cards in the same game. No new endpoint or feature beyond requested deck identity.
+2. UC-4 and UC-5 refer to a chosen row, but all other requirements, API and UML restrict corrections to the most recent round. Proposed: show edit and delete controls only on the latest round.
+3. Proposed: no leader crown before the first round; after a round exists, show a crown on every highest-total player, including zero/negative leaders. Crown is independent of the 75-point winner threshold. Removing all rounds hides the crowns again.
+4. Proposed layout: player header, chronological round rows, totals at bottom, edit/delete icons on latest row, add-round form, status and new-game control; no additional functionality. Need theme selection (12 concepts in `theme-preview.html`) and confirmation of inline versus separate round-entry form.
+5. Proposed allow duplicate display names (IDs and unique cards distinguish players); blank names remain invalid. No undocumented name restriction.
+
+### Three implementation stages
+
+| Stage | Scope | Verification |
+|---|---|---|
+| 1 | Maven project, game model, factory, builder, strategy, state, commands, observer, facade, in-memory store, domain/service tests | Core scoring, validation, state and pattern behavior |
+| 2 | REST controller, exception handling, DTOs, static setup and scoreboard, deck assets, crown and round controls | REST contract, request/response validation and UI behavior |
+| 3 | AC-1–AC-14 verification, edge cases, genuine refactoring, final setup docs and packaging | Maven test/package, JAR startup and local HTTP smoke test; manual browser checks for display |
+
+### Design pattern traceability (planned, not implemented)
+
+Paths relative to Java base package under `src/main/java/`.
+
+| Pattern | Classes / location | Expected invocation | Benefit |
+|---|---|---|---|
+| Factory Method | `domain/factory/GameCreator.java`, `DutchBlitzGameCreator.java` | GameService.startGame -> creator.createGame | Centralizes initial game construction. |
+| Builder | `domain/model/Round.java` nested Builder | GameService.addRound/editRound -> addScore/build | Validates complete immutable round construction. |
+| Strategy | `domain/strategy/WinningStrategy.java`, `HighestScoreWinningStrategy.java` | WinnerObserver -> findWinners | Encapsulates the fixed winning rule and enables isolated tests. |
+| State | `domain/state/GameState.java`, `ActiveState.java`, `CompletedState.java` | Game.addRound -> state.validateAdd | Isolates behavior based on current game state. |
+| Command | `domain/command/GameCommand.java`, `AddRoundCommand.java`, `EditRoundCommand.java`, `DeleteRoundCommand.java` | GameService -> execute -> Game mutation | Encapsulates round modifications with no undo stack. |
+| Observer | `domain/observer/GameObserver.java`, `WinnerObserver.java` | Game mutation -> notifyObservers -> WinnerObserver.onScoresChanged | Separates synchronous winner reevaluation from mutation. |
+| Facade | `application/GameService.java` | GameController -> service use-case methods | Hides construction, storage, validation and command coordination from HTTP layer. |
+
+### Acceptance test plan (not executed)
+
+| AC | Expected coverage |
+|---|---|
+| AC-1 | Valid three-player setup and zero totals |
+| AC-2 | Invalid counts/blank names rejected; existing game preserved |
+| AC-3 | Positive, negative, zero scores |
+| AC-4 | Cumulative totals derived across rounds |
+| AC-5 | Snapshot and UI display names, history and totals |
+| AC-6 | Edit latest round; retain number and recalculate |
+| AC-7 | Delete latest round; recalculate |
+| AC-8 | Edit/delete with empty history -> 409 and unchanged game |
+| AC-9 | Reach 75+ and determine highest winner |
+| AC-10 | Tied highest qualifying totals -> multiple winners |
+| AC-11 | Completed game add -> 409 and unchanged scores |
+| AC-12 | Edit and delete after completion can reactivate game |
+| AC-13 | Valid new game replaces previous history |
+| AC-14 | Missing/duplicate/unknown/non-integer entries rejected on add and edit |
+
+Additional tests will cover requested card selection and leader rendering; distinguish automated Java/REST tests from manual UI verification. No browser testing dependency planned.
+
+### Refactoring history
+
+None yet. Each actual refactor will record stage/date, before, after, source files and methods/line references once stable, benefit, and test evidence. Design choices made before implementation will be recorded as decisions rather than refactoring.
+
+### Files created this turn
+
+- `PROJECT_LOG.md`: this living log.
+- `CONVERSATION_LOG.md`: chronological conversation record (summarized assistant responses, user request transcribed).
+- `theme-preview.html`: standalone static theme gallery, not application code; preliminary original line-art symbols, sample data only.
+
+## 2026-12-11 — Theme and correction scope approved
+
+**Status:** Still pre-implementation. User selected 07 Minimal Cream and accepted the previous recommendations except the latest-round-only correction restriction. User requested more faithful card artwork and visual style options. No application code, tests, or refactoring yet.
+
+### Current approved requirements (override earlier proposals and original document where inconsistent)
+
+- UI theme: Minimal Cream, with warm cream background and understated glass-like scoreboard. Final artwork style pending user choice. Use four recognizable, single-color symbols based on the reference photograph: green pump, blue plow, red buggy/carriage, yellow bucket. Show full cards in setup and transparent symbols in scoreboard headers.
+- Explicit unique card selection in setup; optional parallel cards array for POST /api/game, default distinct cards for legacy name-only requests. Store card in Player and expose it in GameSnapshot. Duplicate names allowed; stable player IDs distinguish them.
+- Leader crowns appear after the first recorded round for all players tied at the highest total, regardless of whether the winning threshold is reached. Hide crowns when no rounds remain. Use inline round score entry.
+- Any recorded round can be edited or deleted, during active or completed games. All round rows have edit/delete controls. Validate the full replacement score set before changing history; recalculate totals, winners and state synchronously after every successful correction. No new rounds may be added while completed.
+
+### Implementation decisions for expanded correction scope (proposed details; user approved feature, not exact endpoint/numbering choices)
+
+- Add PUT /api/game/rounds/{roundNumber} and DELETE /api/game/rounds/{roundNumber}; keep the original /last endpoints as thin compatibility aliases using the same service logic. Return 404 for an unknown round in a nonempty history; retain 409 for empty history and 404 for missing game.
+- Use sequential displayed round numbers; edits keep the selected number, and deletion renumbers subsequent rounds consecutively. Numbering is a presentation/order identifier, not a stable player ID. No new persistence or dependency.
+- Update UML/API documentation in final project: GameController, GameService and Game expose targeted edit/delete operations; EditRoundCommand and DeleteRoundCommand carry the target round number; Builder constructs the immutable replacement; Observer, Strategy and State retain their original responsibilities. Existing patterns and architecture unchanged.
+- Keep AC-1 through AC-14, including the original latest-round scenarios. Add tests for editing and deleting earlier/middle rounds, preserving other scores and order, renumbering, invalid targets/invalid score payloads leaving history unchanged, and earlier-round corrections after completion (including reactivation and changed/tied winners). Add manual UI checks that all rows have controls.
+
+These are pre-code requirement and design changes, not refactoring.
+
+## 2026-12-11 — Final icon style selection
+
+- User selected option D (Minimal Line Art) for all four card symbols. Retain the recognizable reference silhouettes, original green/blue/red/yellow colors and transparent backgrounds for scoreboard icons; show the same artwork on cream cards during setup.
+- Replace the previously proposed gold crown with a simple unfilled crown outline. Use the neutral dark charcoal text color by default, with no gold or decorative effects. Crown placement and tie behavior remain unchanged: to the right of each leading player's name after at least one round, including tied leaders.
+- These are approved visual requirement changes before implementation, not refactoring. No application code or tests have been generated yet. Ready for Stage 1.
+
+## 2026-12-11 — Stage 1 implemented: core and design patterns
+
+**Status:** Core source complete and independently smoke-tested. Maven/JUnit execution and Spring Boot startup not verified in the authoring environment. REST and UI not yet implemented; no executable JAR delivered at this stage.
+
+### Implementation steps and decisions
+
+- Created Maven project `DutchBlitzScorer` (Spring Boot 3.2.12, Java release 19, standard Spring Boot web and test starters). Selected the 3.2.12 patch within the specified 3.2.x range. `DutchBlitzScorerApplication.java` wires a single shared facade and in-memory store with a Spring bean. Core code has no Spring dependencies.
+- `domain/model/Player.java` is an immutable record with stable ID, trimmed nonblank name and card. `Card.java` defines the four deck choices. `DutchBlitzGameCreator.createGame` checks count/card list length; `Player` and `Game` enforce valid player fields and unique IDs/cards before the store is replaced. Duplicate names are allowed. Name-only calls assign defaults in enum order.
+- `Round.java` stores immutable score maps; the nested builder rejects missing, duplicate, unknown or null scores. `application/ScoreEntry.java` preserves individual entries for validation rather than prematurely converting them to a map.
+- `Game.totals()` derives scores entirely from round history. Implementation choice: use `long` totals, keeping individual scores as signed Java `int`, to avoid integer overflow with extreme negative scores. `GameSnapshot` copies all collections and contains immutable player/round objects; no mutable game object escapes the facade.
+- `Game.editRound/deleteRound` implement the approved any-round scope. Round numbering is one-based and consecutive; edits retain the chosen number and deletion recreates subsequent immutable rounds with new display numbers. `GameService.editLastRound/deleteLastRound` delegate to targeted operations for compatibility. Invalid positive target in a nonempty history throws `NoSuchElementException`; empty history throws `IllegalStateException`; nonpositive round number throws `IllegalArgumentException`. Stage 2 maps these to 404, 409 and 400 respectively. Missing game throws `NoSuchElementException`.
+- `GameService` public operations are synchronized so the future local HTTP server cannot interleave validation, mutation and snapshot generation. No additional concurrency framework or persistence.
+- WinnerObserver is registered by the facade on successful creation and runs synchronously on all valid score mutations. `HighestScoreWinningStrategy` only returns the highest tied IDs when the highest total reaches 75; `Game.setOutcome` switches between ActiveState and CompletedState and clears winners on reactivation.
+- REST JSON validation remains Stage 2 work: the Java type system limits `ScoreEntry` to integers, but HTTP parsing must explicitly reject non-integer JSON values and coercions. Browser display, crowns and card SVG artwork remain Stage 2 work. No extra runtime features added.
+
+### Implemented pattern traceability
+
+All paths relative to `src/main/java/com/dutchblitzscorer/`. Pattern-benefit comments are present in the source.
+
+| Pattern | Definition | Actual invocation / benefit |
+|---|---|---|
+| Factory Method | `domain/factory/GameCreator.java`, `DutchBlitzGameCreator.java` | `application/GameService.startGame` calls `creator.createGame(names, cards)`; encapsulates validated creation. |
+| Builder | `domain/model/Round.java` nested `Builder` | `GameService.buildRound` calls `addScore` and `build` for both add and edit; ensures completeness and immutable scores. |
+| Strategy | `domain/strategy/WinningStrategy.java`, `HighestScoreWinningStrategy.java` | `domain/observer/WinnerObserver.onScoresChanged` calls `strategy.findWinners(game.totals())`; isolates threshold and tie logic. |
+| State | `domain/state/GameState.java`, `ActiveState.java`, `CompletedState.java` | `domain/model/Game.addRound` calls `state.validateAdd`; `setOutcome` transitions state. Encapsulates add permission. |
+| Command | `domain/command/GameCommand.java`, `AddRoundCommand.java`, `EditRoundCommand.java`, `DeleteRoundCommand.java` | `GameService.addRound/editRound/deleteRound` create command records, then private `execute` calls `command.execute()`; all modifications share a simple invocation. |
+| Observer | `domain/observer/GameObserver.java`, `WinnerObserver.java` | `GameService.startGame` registers observer; `Game.addRound/editRound/deleteRound` call `notifyObservers`, invoking `onScoresChanged`; separates synchronous winner evaluation. |
+| Facade | `application/GameService.java` | All use cases are exposed via the service; Spring wiring creates a single instance for the future controller. It hides internal patterns and storage. |
+
+### Stage 1 tests and observed evidence
+
+- `src/test/java/com/dutchblitzscorer/application/GameServiceTest.java`: 22 JUnit 5 methods covering AC-1 through AC-14 at the core layer (method names `ac01...` through `ac14...`), earlier-round corrections and renumbering, changed/tied winners after correction, invalid target preservation, card validation, default cards, missing game, immutable snapshots and overflow.
+- `src/test/java/com/dutchblitzscorer/domain/DesignPatternsTest.java`: three focused JUnit 5 methods for Builder, Strategy and Observer; other patterns are exercised through the service tests.
+- Observed execution: JDK 21 `javac --release 19 -Xlint:all` compiled all 23 non-Spring core source files without diagnostics. `verification/Stage1Smoke.java` compiled against the core and ran successfully: 22 of 22 standalone scenarios passed. Output is saved verbatim in `verification/STAGE1_RESULTS.txt`.
+- Limitation: Maven is not installed, JUnit dependencies are not cached, and Maven Central DNS resolution failed. The Spring Boot entry point and Maven/JUnit test sources were not compiled or run with their real dependencies. No claim of a verified Maven build, JUnit pass, HTTP status, browser rendering or executable JAR is made. Run `mvn clean test` on a machine with Maven and access to dependencies.
+- AC-5 is verified at snapshot data level, not browser display. AC-14 is verified at typed Java entry level, not non-integer JSON rejection. Both need the remaining REST/UI verification. All other original acceptance behaviors are covered in the core tests; HTTP status/error display still requires Stage 2/3 checks.
+
+### Refactoring history — Stage 1
+
+No formal before/after refactoring was performed: this was the initial implementation of the approved design. Shared builder and command execution, immutable snapshots, and compatibility delegation were implemented directly, not represented as refactoring. Record genuine before/after changes in later stages when they occur.
+
+### Stage 2 handoff
+
+Implement the REST controller, exception handler and request DTOs, strict JSON validation, targeted PUT/DELETE and original `/last` compatibility routes, and the agreed Minimal Cream UI. Add REST integration tests without adding runtime dependencies. The core facade and data contract are ready for integration. Stage 3 will run the full suite, verify UI acceptance criteria, review/refactor where useful and package the executable JAR.

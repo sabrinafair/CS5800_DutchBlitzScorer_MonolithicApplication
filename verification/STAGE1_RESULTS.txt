@@ -1,0 +1,23 @@
+PASS AC-01 valid setup
+PASS AC-02 invalid setup atomicity
+PASS AC-03 signed scores
+PASS AC-04 accumulation
+PASS AC-05 snapshot data (not browser rendering)
+PASS AC-06 edit latest
+PASS AC-07 delete latest
+PASS AC-08 empty history
+PASS AC-09 highest wins
+PASS AC-10 tied winners at 75
+PASS AC-11 completed add rejected
+PASS AC-12 edit/delete reopen
+PASS AC-13 replace game
+PASS AC-14 invalid score entries (typed Java only)
+PASS Any-round edit/delete and renumbering
+PASS Earlier corrections change winners and reopen
+PASS Invalid round targets atomicity
+PASS Unique cards, duplicate names, default cards
+PASS Missing game
+PASS Immutable snapshot
+PASS Long totals avoid overflow
+PASS Builder validation and observer notifications
+RESULT: 22 core scenarios passed; no REST/browser/JUnit execution.
