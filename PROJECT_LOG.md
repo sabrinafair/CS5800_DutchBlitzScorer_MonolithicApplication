@@ -155,3 +155,53 @@ No formal before/after refactoring was performed: this was the initial implement
 ### Stage 2 handoff
 
 Implement the REST controller, exception handler and request DTOs, strict JSON validation, targeted PUT/DELETE and original `/last` compatibility routes, and the agreed Minimal Cream UI. Add REST integration tests without adding runtime dependencies. The core facade and data contract are ready for integration. Stage 3 will run the full suite, verify UI acceptance criteria, review/refactor where useful and package the executable JAR.
+
+## 2026-12-11 — Stage 2 visual planning: title and header alignment
+
+- User requested multiple title styling options and slightly larger card icons in the scoreboard header, with proper spacing/alignment of the outline crowns.
+- Prepared eight static title treatments in `dutchblitz-planning/title-preview.html`: Modern clean, Classic serif, Two-tone, Vintage game label, Soft lowercase, Editorial, Stacked modern and Four-card accent. Title choice is pending.
+- Proposed Stage 2 CSS: 32 px transparent colored card symbols, 17 px charcoal outline crown, 5 px gaps, centered flex header group with a reserved crown slot for every player (blank for nonleaders), name wrapping when needed, and horizontal table scrolling on narrow screens. Preserve the Minimal Cream theme and tied-leader crown rules. Sizes may be adjusted during visual QA.
+- Preview is static; no application code, acceptance criteria, architecture or design patterns changed. No refactoring performed.
+
+## 2026-12-11 — Stage 2 visual planning: dedicated leader row
+
+- User selected title option 08, Four-Card Accent: four small green, blue, red and yellow bars above the charcoal DutchBlitzScorer wordmark. Minimal Cream remains the theme.
+- User replaced the in-name crown layout with a dedicated short, subtly shaded row immediately beneath the player-name header. Each leading player gets a centered, unfilled charcoal crown in their own column; nonleader cells remain empty. All tied leaders get crowns, and no crowns appear before the first round.
+- Retain 32 px transparent minimal line-art card symbols to the left of player names, centered as a group. No crown slot in name headers. Proposed leader row height 25 px, 16 px crown, shade #ddd8ce; these dimensions and shade are implementation defaults subject to visual QA. Keep the leader row present even when empty for stable table alignment.
+- Static selected design preview: `dutchblitz-planning/scoreboard-preview.html`. This supersedes the previous crown placement proposal. No application code, domain behavior, API, architecture or patterns changed; no refactoring performed.
+
+
+## 2026-12-11 — Stage 2 visual planning: crown above names and mobile layout
+
+- User requested moving the dedicated crown row above the player-name header, making it smaller, and ensuring the entire scoreboard fits phones without columns or cells wrapping onto extra lines. This supersedes the prior below-name crown placement and name-wrapping proposal.
+- Proposed CSS defaults: fixed table layout and explicit round/action column widths; equal player columns; non-wrapping flex header groups with ellipsis for long names (full name retained in markup); desktop card icons 32 px, mobile 24 px, narrow phones 21 px; crown row 19 px desktop / 18 px mobile, charcoal outline crowns 13 px / 12 px respectively. Keep row visible even without leaders. Do not stack player columns. Normal scores should fit without horizontal scrolling; extremely narrow displays or exceptional score lengths may need table-only horizontal scrolling to keep data intact (exceptional score handling to be implemented/tested in Stage 2).
+- Revised static `dutchblitz-planning/scoreboard-preview.html` and rendered `scoreboard-phone.png`. Chromium/Playwright checked four-player sample at 320, 360, 375, 390, 414, 768, and 1024 CSS px: no page/table horizontal overflow; name elements single-line; crowns centered within 0.6 CSS px of their column centers. Visually inspected 390 px screenshot. These are static-preview checks, not final application or physical-device tests.
+- No Stage 1 source changes, REST/domain changes, or formal refactoring. Stage 2 must implement and validate the responsive layout including inline score inputs, touch controls, 2–4 players, long names, and exceptional scores.
+
+## Stage 2 — REST API and responsive frontend (2026-12-11)
+
+Status: implementation complete; real Spring Boot compilation/startup, JUnit/MockMvc execution and live HTTP integration remain unverified. All 26 original Java source/test files and `pom.xml` are byte-for-byte unchanged from Stage 1. No new application dependencies.
+
+### Implementation locations and benefits
+
+- `src/main/java/com/dutchblitzscorer/web/GameController.java` (lines 24–58): seven REST handlers, including original `/last` aliases and approved numbered-round operations. The controller invokes the existing `GameService` Facade, preserving the seven patterns and centralizing orchestration in the application layer.
+- `GameController.java` (lines 60–83): explicit `JsonNode` checks for textual names/cards and exact signed 32-bit JSON integers. This avoids silent Jackson coercion and preserves duplicate score entries for domain validation. No game mutations before input is validated. Omitted cards retain legacy defaults; explicit null or invalid card lists are rejected.
+- `web/ApiExceptionHandler.java`: controller advice maps invalid arguments to 400, missing game/round to 404, disallowed operations to 409, malformed JSON/path variables to 400. Returns a consistent `message` field. A successful new game returns 201.
+- `src/main/resources/application.properties`: enables failure on trailing JSON tokens and duplicate JSON keys. No application dependency added.
+- `src/main/resources/static/index.html`, `style.css`, `app.js`: one static frontend served by the existing Spring Boot process; no separate frontend server. `icons/*.svg` contains four approved minimal line-art symbols.
+- `app.js` `renderSetupPlayers` (line 100), `updateCardChoices` (line 93): configure 2–4 players, retain names on count changes, require explicit distinct card selections. `showSetup` (line 140) and Cancel preserve current game until valid replacement.
+- `app.js` `showScoreboard` (line 205): renders current snapshot, ordered columns, totals and winners; centered leader crowns are presentation-only derivations from server totals. The server remains authoritative for scoring and winning status. Crown row above names remains even when empty. `appendRound` (line 169), `beginEdit` (line 276), round-form submit: inline signed integer inputs and targeted edit/delete for any round; completed game retains correction controls. `request`/`mutate` (lines 56–91): shared REST and mutation error handling; double-submit guard, preserves editable values on failure. User names rendered with textContent, not injected HTML.
+- `style.css` lines 24–41 and media queries (62–81): fixed table columns, responsive icon sizes, single-line truncated names, top 18–19 px crown row with 12–13 px charcoal outline crowns. Extreme numeric values may require table-only horizontal scrolling. Mobile action controls are compact; physical-device ergonomics remain unverified.
+- `src/test/java/com/dutchblitzscorer/web/GameControllerTest.java`: 10 new MockMvc test methods covering all 14 original ACs at the REST level, plus any-round operations, card validation, missing/invalid IDs, strict malformed/decimal/string/boolean JSON rejection, unknown rounds and compatibility routes. Together with 25 existing JUnit methods, 35 tests supplied. Full Maven/JUnit execution pending.
+
+### Refactoring and correction during Stage 2
+
+- Before: initial frontend table wrapper used `overflow-x:auto` but no positioning context; absolutely positioned screen-reader-only labels in wide tables could extend the page horizontally. After: `style.css` line 24 `.table-wrap { position: relative; overflow-x: auto; ... }` contains those labels and preserves table-only overflow. Benefit: extreme scores no longer cause page-wide horizontal scrolling while accessibility labels are retained. Initial extreme-score browser check failed; retest passed. This is a layout defect fix, not a change to the domain architecture.
+- No formal domain refactor was needed: Stage 1 facade, commands, state, observer, builder, factory and strategy were reused unchanged. Shared frontend helpers were introduced in the initial UI implementation, not claimed as before/after refactoring.
+
+### Verification
+
+- JDK 21 compiled core with `javac --release 19 -Xlint:all`; 22 standalone scenarios passed on rerun. Node `--check` passed for `app.js`.
+- Actual frontend assets tested with Chromium/Playwright using scripted fetch responses (offline; HTML/CSS/JS inlined, image loading adapted to data URLs; actual local/HTTP navigation blocked). 15 browser checks passed, including 21 normal layout combinations: 2–4 players at 320, 360, 375, 390, 414, 768, 1024 CSS px. Checked setup/unique cards, zero totals, signed score entry, invalid input, tied leaders, any-round edit/delete, completion and reopening, error preservation, request payloads, no JS errors, centered crowns, no name wrapping, inline input fit and extreme-score overflow containment. Visual inspection of 390 px setup and scoreboard screenshots. This does not verify actual REST or Spring Boot.
+- `verification/STAGE2_RESULTS.txt`, `stage2_browser_check.py`, `setup-phone.png`, `scoreboard-phone.png` included. Browser tools are optional verification-only, not runtime dependencies.
+- Maven unavailable and Maven Central DNS unresolved in this environment. No verified executable JAR yet. Stage 3 must build/test with Maven and verify actual server/browser behavior. No additional user-facing functionality planned.

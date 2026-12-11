@@ -64,3 +64,51 @@ Attachments: `cs5800_monolith_dutchblitzscorer.docx`, a violet glassmorphism tab
 - Added JUnit 5 tests for the original acceptance criteria at the core layer and additional approved requirements. Selected Spring Boot 3.2.12 within the specified range, `long` cumulative totals for overflow safety, and synchronized facade operations for atomicity. No extra runtime dependencies beyond the requested stack.
 - Compiled the dependency-free core for Java 19 using installed JDK 21 and ran 22 independent standalone scenarios, all passing. Maven and JUnit were unavailable and Maven Central could not be resolved, so Spring Boot startup and real Maven/JUnit execution remain unverified. AC-5 visual rendering and AC-14 non-integer JSON validation are deferred to REST/UI stages.
 - Packaged Stage 1 source, tests, README, standalone results, project log and this conversation log. No UI, REST endpoints or verified executable JAR yet; no actual refactoring performed during initial implementation. Next: Stage 2 REST and UI integration.
+
+## 2026-12-11 — Title styling and player header refinement
+
+### User
+
+> can you give me some options in terms of the title styling? also I can you make the icons in the top row slightly larger and make sure the spacing and alignment are right with the crown?
+
+### Assistant — response summary
+
+- Prepared eight title styling options using the selected Minimal Cream theme. Title selection remains open.
+- Proposed larger 32 px deck icons, 17 px charcoal outline crowns, consistent spacing and vertical alignment, a reserved crown slot for nonleaders, and responsive header handling.
+- Created a standalone static HTML preview, not application code. Updated both living logs; Stage 1 implementation unchanged.
+
+## 2026-12-11 — Final title choice and dedicated leader row
+
+### User
+
+> Okay yes I like option 08 Four-Card Accent. Okay another idea, can we actually remove the crown in the first row and add a small row beneath that is shaded slightly different and if they are in the lead then a small crown is centered in that column
+
+### Assistant — response summary
+
+- Confirmed Four-Card Accent and separate leader indicator row directly below player names. Retained 32 px card symbols and outline charcoal crowns, all tied leaders, and no crowns before round one. Nonleader cells stay empty; the row stays in place for consistent alignment.
+- Created a static selected scoreboard preview; proposed 25 px row and 16 px crown. Updated both living logs. Stage 1 application source remains unchanged.
+
+
+## 2026-12-11 — Crown row position and phone responsiveness
+
+### User
+
+> actually maybe we should try moving the crown row above and make a little bit smaller. also can you make sure this will be responsive in terms of spacing cause i dont want the table to do any moving to next lines or anything? it will need to fit phone screens.
+
+### Assistant — response summary
+
+- Moved crown row above player names and reduced it to 18–19 px, with 12–13 px charcoal outline crowns. Proposed fixed columns, tighter phone spacing and single-line truncated long names rather than wrapping or stacking. Keep original full names in game data.
+- Updated the static scoreboard preview. Checked four-player sample in Chromium at seven widths (320–1024 px): table/page fit, single-line names and centered crowns all passed. Remaining Stage 2 testing includes score inputs, touch controls and extreme values; no Stage 1 code changed.
+
+## 2026-12-11 — Stage 2 implementation
+
+### User
+
+> okay that looks great! lets move on to the next stagge
+
+### Assistant — response summary
+
+- Implemented the REST controller, exception handler, strict JSON type validation and compatibility endpoints on top of unchanged Stage 1 core and Maven configuration. Added the responsive browser UI with approved Minimal Cream, Four-Card Accent, minimal colored SVG cards, small crown row above names, inline score entry and edit/delete any round. New setup replaces the old game only on success. No added app dependencies.
+- Added 10 MockMvc test methods covering the acceptance criteria and updated requirements (35 total JUnit methods supplied). Recompiled the Java core targeting release 19 and reran 22 passing standalone scenarios. Actual Maven/JUnit/MockMvc and Spring Boot remain unverified because Maven and Maven Central were unavailable.
+- Ran 15 passing offline Chromium checks using actual frontend assets with scripted fetch responses. Verified 21 normal viewport/player-count combinations, setup, inline inputs, crowns, correction flows and error handling. Fixed an extreme-score overflow defect by adding a positioning context to the table wrapper; retest passed. Inspected mobile screenshots. Not a live HTTP test or physical phone test.
+- Packaged updated source, tests, verification scripts/results and logs as Stage 2. Stage 3 remains final integration/build verification, any justified refactoring and executable JAR packaging.

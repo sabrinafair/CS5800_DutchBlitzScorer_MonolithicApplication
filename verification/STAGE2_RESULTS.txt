@@ -1,0 +1,62 @@
+Stage 2 verification -- 2026-12-11
+Environment: JDK 21 (target release 19), Node.js, Python Playwright, Chromium.
+Maven unavailable; Maven Central DNS lookup failed. Spring Boot and JUnit/MockMvc
+not compiled or executed. No verified executable JAR or live HTTP integration.
+
+Java core: javac --release 19 -Xlint:all, excluding the Spring Boot entry point
+and web package; existing standalone smoke check rerun successfully.
+PASS AC-01 valid setup
+PASS AC-02 invalid setup atomicity
+PASS AC-03 signed scores
+PASS AC-04 accumulation
+PASS AC-05 snapshot data (not browser rendering)
+PASS AC-06 edit latest
+PASS AC-07 delete latest
+PASS AC-08 empty history
+PASS AC-09 highest wins
+PASS AC-10 tied winners at 75
+PASS AC-11 completed add rejected
+PASS AC-12 edit/delete reopen
+PASS AC-13 replace game
+PASS AC-14 invalid score entries (typed Java only)
+PASS Any-round edit/delete and renumbering
+PASS Earlier corrections change winners and reopen
+PASS Invalid round targets atomicity
+PASS Unique cards, duplicate names, default cards
+PASS Missing game
+PASS Immutable snapshot
+PASS Long totals avoid overflow
+PASS Builder validation and observer notifications
+RESULT: 22 core scenarios passed; no REST/browser/JUnit execution.
+
+Frontend: node --check app.js passed.
+Browser: actual HTML/CSS/JS and SVG assets in an offline Chromium document.
+Only asset loading was adapted (inline CSS/JS and data-URL SVGs), with fetch
+replaced by scripted responses and exact request method/body checks. Browser
+navigation to local files and HTTP URLs was blocked in this environment.
+This verifies the browser interaction and response rendering, not actual REST.
+PASS: Unique card choices and four-player setup
+PASS: Zero totals and empty crown row
+PASS: Invalid fractional input rejected before request
+PASS: Signed scores, cumulative totals and tied leaders
+PASS: Earlier-round edit updates displayed leader
+PASS: Earlier-round deletion and renumbering
+PASS: Completed tied game disables add and displays winners
+PASS: Correction reopens completed game
+PASS: Server error preserves editable scores
+PASS: Expected API methods and payloads; no browser JavaScript errors
+PASS: 2 players: seven viewport widths (320-1024 px), single-line names, centered crowns and inline inputs
+PASS: 3 players: seven viewport widths (320-1024 px), single-line names, centered crowns and inline inputs
+PASS: 4 players: seven viewport widths (320-1024 px), single-line names, centered crowns and inline inputs
+PASS: Extreme scores use table-only horizontal scrolling
+PASS: All scripted requests matched; no browser JavaScript errors
+
+Visual inspection: setup-phone.png and scoreboard-phone.png, 390 CSS px.
+Responsive checks: 2, 3 and 4 players x 7 widths; normal values fit without
+horizontal scrolling, inline score inputs stay within columns, names do not
+wrap and crowns remain centered. Extreme values scroll within table only.
+Initial extreme-score test failed because absolutely positioned accessibility
+labels widened the page; position:relative on .table-wrap corrected it.
+No physical phone or real HTTP tests performed. Compact edit/delete buttons
+have narrower touch targets on phones, a known space tradeoff.
+Original 26 Java files (24 main, 2 test) and pom.xml unchanged from Stage 1.
