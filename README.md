@@ -1,6 +1,6 @@
 # DutchBlitzScorer
 
-**Stage 2 of 3 — core, REST API and browser UI implemented; final build verification pending.**
+**Stage 3 of 3 — final source, review and available checks complete; local Maven build and executable JAR verification pending.**
 
 A single layered Spring Boot monolith for tracking scores in a physical Dutch Blitz game. All game data is in memory. The same JVM serves static HTML/CSS/JavaScript, SVG artwork, and REST requests; restarting clears the game. No database, external API, accounts, separate frontend or new application dependencies.
 
@@ -26,7 +26,7 @@ mvn clean package
 java -jar target/DutchBlitzScorer-1.0.0.jar
 ```
 
-These Maven commands are the intended workflow; they have **not yet been verified** in the authoring environment (Maven unavailable and Maven Central unreachable). Final build and live HTTP verification are Stage 3 tasks. Do not open `index.html` directly as it needs the REST API.
+These Maven commands are the intended workflow; they have **not yet been verified** in the authoring environment (Maven unavailable and Maven Central unreachable). The full Maven build and live HTTP verification must be completed locally; no executable JAR is included. Do not open `index.html` directly as it needs the REST API.
 
 ## Use
 
@@ -58,7 +58,8 @@ src/main/java/com/dutchblitzscorer/
 src/main/resources/
   application.properties            Jackson JSON validation settings
   static/                           index.html, style.css, app.js, icons/*.svg
-src/test/java/                      JUnit 5 core and MockMvc REST tests
+src/test/java/                      JUnit 5 core, MockMvc REST and live server tests
+docs/                               Final review and revised PlantUML sources
 verification/                       Core/browser checks, results and screenshots
 PROJECT_LOG.md                       Decisions, patterns, tests and refactoring
 CONVERSATION_LOG.md                  Conversation record
@@ -92,11 +93,11 @@ Score body: `{"scores":[{"playerId":1,"score":15},{"playerId":2,"score":-4}]}`. 
 | Observer | `Game.notifyObservers` -> `WinnerObserver.onScoresChanged` | Reevaluates winners and state after successful mutations. |
 | Facade | `GameController` -> `GameService` public methods | Hides construction, validation, storage and command coordination. |
 
-Totals are derived from history using Java `long`; individual scores remain `int`. Snapshot data is immutable. Facade operations are synchronized to avoid interleaved mutations. No changes to existing Stage 1 Java code or the POM in Stage 2.
+Totals are derived from history using Java `long`; individual scores remain `int`. Snapshot data is immutable. Facade operations are synchronized to avoid interleaved mutations. No changes to existing Stage 1 Java code or the POM in Stages 2 and 3.
 
 ## Tests and verification
 
-35 JUnit 5 test methods supplied: 25 core/pattern and 10 REST MockMvc methods covering all 14 acceptance criteria and approved changes. Maven/JUnit and Spring Boot startup have **not** been executed here. 22 standalone Java core scenarios passed again. JavaScript syntax check passed. 15 browser checks passed using scripted fetch responses and real frontend assets; 21 normal player-count/viewport combinations (2–4 players, 320–1024 px) fit, including inline inputs and centered crowns. This is not actual HTTP integration. See `verification/STAGE2_RESULTS.txt` and the two screenshots.
+36 JUnit 5 test methods supplied: 25 core/pattern, 10 REST MockMvc and one full Spring Boot HTTP/static-resource integration test. They cover all 14 acceptance criteria and approved changes. Maven/JUnit and Spring Boot startup have **not** been executed here. All 22 standalone Java core scenarios passed in Stage 3. JavaScript syntax check passed. All 18 browser checks passed using scripted fetch responses and real frontend assets, including 21 normal player-count/viewport combinations (2–4 players, 320–1024 px). The Stage 3 checks also cover stable wide-score editing and readable non-JSON error handling. This is not actual HTTP integration. See `verification/STAGE3_RESULTS.txt`, `docs/FINAL_REVIEW.md` and the screenshots.
 
 Optional standalone core check (POSIX shell, JDK 19+):
 
@@ -108,8 +109,8 @@ javac --release 19 -cp target/core-check -d target/core-check verification/Stage
 java -cp target/core-check Stage1Smoke
 ```
 
-Optional browser check: `python verification/stage2_browser_check.py` requires Python Playwright and Chromium; set `CHROMIUM_PATH` to the Chromium executable if needed. These are authoring verification tools, not application dependencies or prerequisites to running the JAR. It uses inlined copies of actual static assets and scripted fetch responses, not a replacement backend.
+Optional browser check: `python verification/stage3_browser_check.py` requires Python Playwright and Chromium; set `CHROMIUM_PATH` to the Chromium executable if needed. These are authoring verification tools, not application dependencies or prerequisites to running the JAR. It uses inlined copies of actual static assets and scripted fetch responses, not a replacement backend.
 
-## Next stage
+## Final local build and verification
 
-Run full Maven/JUnit/MockMvc suite and actual Spring Boot HTTP/browser integration; review acceptance criteria and implementation against the amended UML; record genuine refactoring if needed; package and verify one executable JAR. No new functionality planned.
+Run `mvn clean package` and check for `BUILD SUCCESS` with zero test failures or errors. The expected JAR is `target/DutchBlitzScorer-1.0.0.jar`. Run it and verify the UI using the checklist in `docs/FINAL_REVIEW.md`. If Maven is unavailable, configure your IDE's Maven installation or install Maven before attempting the build. Do not use `-DskipTests` to claim a successful test run. The application has no authentication and should only be used locally or on a trusted private network. A phone on that network may access the host computer's LAN IP on port 8080 if allowed by its firewall. No physical phone testing has been performed.

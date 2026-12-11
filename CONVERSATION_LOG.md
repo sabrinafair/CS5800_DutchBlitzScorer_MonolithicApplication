@@ -112,3 +112,11 @@ Attachments: `cs5800_monolith_dutchblitzscorer.docx`, a violet glassmorphism tab
 - Added 10 MockMvc test methods covering the acceptance criteria and updated requirements (35 total JUnit methods supplied). Recompiled the Java core targeting release 19 and reran 22 passing standalone scenarios. Actual Maven/JUnit/MockMvc and Spring Boot remain unverified because Maven and Maven Central were unavailable.
 - Ran 15 passing offline Chromium checks using actual frontend assets with scripted fetch responses. Verified 21 normal viewport/player-count combinations, setup, inline inputs, crowns, correction flows and error handling. Fixed an extreme-score overflow defect by adding a positioning context to the table wrapper; retest passed. Inspected mobile screenshots. Not a live HTTP test or physical phone test.
 - Packaged updated source, tests, verification scripts/results and logs as Stage 2. Stage 3 remains final integration/build verification, any justified refactoring and executable JAR packaging.
+
+## Stage 3 — final review and delivery (2026-12-11)
+
+**User:** "looks great, next stage"
+
+**Assistant action:** Proceeded with final review and verification of the existing Stage 2 project rather than regenerating it. Retained all agreed styling, responsive behavior and seven design patterns. Reviewed updated use cases and UML against the code. Extracted snapshot-based table width calculation to prevent layout shifts during extreme-score edits, improved non-JSON HTTP error handling, and added an actual Spring Boot random-port integration test for local execution. No new application functionality or dependencies.
+
+**Results:** Java core compiled targeting release 19 and 22 standalone scenarios passed. JavaScript syntax check and 18 scripted browser checks passed, including 21 normal mobile/desktop layout combinations. 36 JUnit tests are supplied but not executed. Maven is not installed and Maven Central DNS is unavailable; no executable JAR could be built or verified. Final source package includes README, revised textual UML, acceptance traceability, verification results and these logs. Local build and live verification commands are provided. Stage 3 source and available verification work finished; full build verification remains pending.

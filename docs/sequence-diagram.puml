@@ -1,0 +1,50 @@
+@startuml
+actor User
+participant Browser
+participant GameController as C
+participant GameService as S
+participant GameStore as Store
+participant "Round.Builder" as B
+participant GameCommand as Cmd
+participant Game as G
+participant GameState as State
+participant WinnerObserver as O
+participant WinningStrategy as W
+User -> Browser : Add / edit / delete round
+Browser -> C : POST / PUT / DELETE (number for corrections)
+C -> C : Validate JSON types (if body present)
+C -> S : corresponding operation
+S -> Store : get()
+Store --> S : current game
+S -> S : require game; validate target for edit
+opt add or edit
+ S -> B : addScore(...) for each player
+ S -> B : build()
+ B --> S : immutable Round
+end
+S -> Cmd : execute()
+Cmd -> G : addRound / editRound / deleteRound
+opt add
+ G -> State : validateAdd()
+end
+G -> G : validate then mutate history\n(renumber after deletion)
+G -> O : onScoresChanged(game)
+O -> G : totals()
+G --> O : cumulative scores
+O -> W : findWinners(totals)
+W --> O : winner IDs
+O -> G : setOutcome(winnerIds)
+G --> Cmd : return
+Cmd --> S : return
+S -> G : read snapshot data
+G --> S : game data
+S --> C : GameSnapshot
+C --> Browser : HTTP 200 + snapshot
+Browser -> Browser : render totals, winners and leader crowns
+Browser --> User : updated scoreboard
+note over C,G
+Invalid JSON, missing game, invalid target, scores or
+state short-circuit before mutation. Controller advice
+returns HTTP 400, 404 or 409. History stays unchanged.
+end note
+@enduml

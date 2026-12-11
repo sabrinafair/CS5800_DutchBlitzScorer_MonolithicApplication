@@ -1,0 +1,26 @@
+Part I — DutchBlitzScorer (Monolithic Application)
+
+Setup instructions:
+Install JDK 19 (19.0.1 specified) and Maven 3.6.3 or later. Open the project directory containing pom.xml. Run mvn clean package to execute tests and package the application. Run java -jar target/DutchBlitzScorer-1.0.0.jar and open http://localhost:8080/. Data is held in memory and clears on restart. The authoring environment did not have Maven or access to Maven Central, so the full build and executable JAR must still be verified locally. The GitHub repository URL should be added after the project is pushed; no repository URL has been created or verified here.
+
+Updated requirements:
+Each player chooses a unique card (green pump, blue plow, red buggy, or yellow bucket). Round scores are signed 32-bit integers; totals are derived from history using long. Players can edit or delete any round, including after game completion. Deletion renumbers remaining rounds. Corrections automatically recalculate winners and may reactivate the game. The scoreboard uses a responsive fixed table with a small leader-crown row above names; all tied leaders receive crowns after the first round.
+
+Architecture:
+A single executable Spring Boot JAR serves static HTML/CSS/JavaScript and REST endpoints. GameController handles HTTP and JSON validation; GameService coordinates use cases; the domain owns game rules and immutable round history entries; InMemoryGameStore holds the current game. Communication inside the JVM uses synchronous method calls. No separate frontend deployment, database, accounts, or external APIs are required.
+
+Design patterns:
+Factory Method: GameCreator and DutchBlitzGameCreator centralize valid game creation; invoked in GameService.startGame.
+Builder: Round.Builder incrementally constructs and validates complete immutable rounds; invoked in GameService.buildRound for add and edit.
+Strategy: WinningStrategy and HighestScoreWinningStrategy isolate the 75-point highest-score rule; invoked by WinnerObserver.onScoresChanged.
+State: ActiveState and CompletedState encapsulate permission to add rounds; Game.addRound calls state.validateAdd. Corrections remain allowed.
+Command: AddRoundCommand, EditRoundCommand and DeleteRoundCommand encapsulate mutations; GameService.execute invokes GameCommand.execute.
+Observer: Game notifies WinnerObserver after successful mutations; the observer recalculates winners and updates status without embedding winner evaluation in every mutation.
+Facade: GameService exposes a simplified interface used by GameController and coordinates creation, storage, builder, commands and observers.
+
+Refactoring summary:
+Stage 2: Before, absolutely positioned accessibility labels could widen the entire page when scores were unusually large. After, a positioning context on .table-wrap in style.css confines overflow to the table. Benefit: stable mobile layout and preserved accessibility labels. Regression test passed.
+Stage 3: Before, the table width depended on text in rendered cells and could shrink when scores became editable inputs. After, sizeScoreTable in app.js derives width directly from round history and totals. Benefit: stable layout during edits, independent of DOM representation. Regression test passed. Also improved request in app.js to handle non-JSON HTTP errors with readable messages and preserve input. No domain refactor was required because the existing patterns already separate responsibilities.
+
+Verification:
+22 standalone Java scenarios passed (Java 19 target using JDK 21). 18 Chromium checks passed using scripted API responses, including 21 player-count/viewport combinations. All 14 acceptance criteria have supplied tests. There are 36 JUnit methods (25 core, 10 MockMvc, 1 live Spring Boot HTTP test); the full suite, actual server, and executable JAR remain unverified until Maven is run locally. See verification/STAGE3_RESULTS.txt and docs/FINAL_REVIEW.md for the evidence and limitations.

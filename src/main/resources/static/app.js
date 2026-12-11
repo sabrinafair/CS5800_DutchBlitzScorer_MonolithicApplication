@@ -60,9 +60,16 @@ async function request(method, suffix = '', body) {
     options.body = JSON.stringify(body);
   }
   const response = await fetch(API + suffix, options);
-  const data = await response.json();
+  // Error responses from a proxy or server may not contain JSON. Show the HTTP status,
+  // but do not mistake a non-JSON 404 for the API's no-game response.
+  let data;
+  try { data = await response.json(); }
+  catch {
+    const problem = new Error(`Invalid server response (${response.status}).`);
+    throw problem;
+  }
   if (!response.ok) {
-    const problem = new Error(data.message || `Request failed (${response.status}).`);
+    const problem = new Error(data?.message || `Request failed (${response.status}).`);
     problem.status = response.status;
     throw problem;
   }
@@ -265,12 +272,21 @@ function showScoreboard() {
   cell(totals, 'td');
   foot.append(totals);
   table.append(foot);
-  // Exceptionally wide numbers keep their full value; only the table may scroll.
-  const values = [...table.querySelectorAll('tbody td, tfoot td')]
-    .map(td => td.textContent).filter(text => /^-?\d+$/.test(text));
-  const widest = Math.max(0, ...values.map(value => value.length));
-  table.style.minWidth = widest > 6 ? `${134 + game.players.length * (widest * 9 + 12)}px` : '';
+  sizeScoreTable(table);
   updateRoundButtons();
+}
+
+// Derive sizing from the snapshot, not rendered cells: editing a round must not
+// shrink the table merely because its scores are now represented by input elements.
+function sizeScoreTable(table) {
+  let widest = 0;
+  for (const player of game.players) {
+    widest = Math.max(widest, String(game.totals[player.id]).length);
+    for (const round of game.rounds) {
+      widest = Math.max(widest, String(round.scores[player.id]).length);
+    }
+  }
+  table.style.minWidth = widest > 6 ? `${134 + game.players.length * (widest * 9 + 12)}px` : '';
 }
 
 function beginEdit(number) {

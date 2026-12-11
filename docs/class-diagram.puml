@@ -1,0 +1,142 @@
+@startuml
+skinparam classAttributeIconSize 0
+package web {
+ class GameController
+ class ApiExceptionHandler
+}
+package application {
+ class GameService {
+ +startGame(names, cards): GameSnapshot
+ +getGame(): GameSnapshot
+ +addRound(scores): GameSnapshot
+ +editRound(number, scores): GameSnapshot
+ +deleteRound(number): GameSnapshot
+ +editLastRound(scores): GameSnapshot
+ +deleteLastRound(): GameSnapshot
+ }
+ class GameSnapshot <<record>> {
+ players: List<Player>
+ rounds: List<Round>
+ totals: Map<Integer, Long>
+ status: GameStatus
+ winnerIds: List<Integer>
+ }
+ class ScoreEntry <<record>> {
+ playerId: Integer
+ score: Integer
+ }
+}
+package domain {
+ class Game {
+ -players: List<Player>
+ -rounds: List<Round>
+ -state: GameState
+ -winnerIds: List<Integer>
+ -observers: List<GameObserver>
+ +addRound(round)
+ +editRound(number, replacement)
+ +deleteRound(number)
+ +totals(): Map<Integer, Long>
+ +setOutcome(winnerIds)
+ +registerObserver(observer)
+ -notifyObservers()
+ }
+ class Player <<record>> {
+ id: int
+ name: String
+ card: Card
+ }
+ enum Card {
+ GREEN_PUMP
+ BLUE_PLOW
+ RED_BUGGY
+ YELLOW_BUCKET
+ }
+ enum GameStatus {
+ ACTIVE
+ COMPLETED
+ }
+ class Round {
+ -number: int
+ -scores: Map<Integer, Integer>
+ }
+ class "Round.Builder" as Builder {
+ +addScore(playerId, score): Builder
+ +build(): Round
+ }
+ abstract class GameCreator {
+ +createGame(names): Game
+ +{abstract} createGame(names, cards): Game
+ }
+ class DutchBlitzGameCreator
+ interface WinningStrategy {
+ +findWinners(totals): List<Integer>
+ }
+ class HighestScoreWinningStrategy
+ interface GameState {
+ +validateAdd()
+ +status(): GameStatus
+ }
+ class ActiveState
+ class CompletedState
+ interface GameCommand {
+ +execute()
+ }
+ class AddRoundCommand <<record>> {
+ game: Game
+ round: Round
+ }
+ class EditRoundCommand <<record>> {
+ game: Game
+ roundNumber: int
+ replacement: Round
+ }
+ class DeleteRoundCommand <<record>> {
+ game: Game
+ roundNumber: int
+ }
+ interface GameObserver {
+ +onScoresChanged(game)
+ }
+ class WinnerObserver
+ interface GameStore {
+ +get(): Game
+ +save(game)
+ }
+}
+package infrastructure {
+ class InMemoryGameStore
+}
+GameController --> GameService
+ApiExceptionHandler ..> GameController
+GameService ..> GameSnapshot
+GameService ..> ScoreEntry
+GameService --> GameCreator
+GameService --> GameStore
+GameService --> WinningStrategy
+GameService ..> GameCommand
+GameService ..> Builder
+GameService ..> WinnerObserver : registers
+GameCreator <|-- DutchBlitzGameCreator
+DutchBlitzGameCreator ..> Game : creates
+Game "1" *-- "2..4" Player
+Game "1" *-- "0..*" Round
+Player --> Card
+Builder ..> Round : builds
+Game --> GameState
+GameState ..> GameStatus
+GameState <|.. ActiveState
+GameState <|.. CompletedState
+GameCommand <|.. AddRoundCommand
+GameCommand <|.. EditRoundCommand
+GameCommand <|.. DeleteRoundCommand
+AddRoundCommand --> Game
+EditRoundCommand --> Game
+DeleteRoundCommand --> Game
+Game --> "0..*" GameObserver : notifies
+GameObserver <|.. WinnerObserver
+WinnerObserver --> WinningStrategy
+WinningStrategy <|.. HighestScoreWinningStrategy
+GameStore <|.. InMemoryGameStore
+InMemoryGameStore --> "0..1" Game
+@enduml

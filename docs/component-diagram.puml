@@ -1,0 +1,22 @@
+@startuml
+actor User
+node "Single machine (application host)" {
+ node "One JVM / executable Spring Boot JAR" {
+  component "Static HTML/CSS/JS + SVG" as UI
+  component "Web layer\nGameController / ApiExceptionHandler" as Web
+  component "Application layer\nGameService / GameSnapshot" as App
+  component "Domain layer\nGame, Round, Player, patterns" as Domain
+  component "Infrastructure layer\nInMemoryGameStore" as Infra
+  interface GameStore as Port
+  Web --> App : Java calls
+  App --> Domain : Java calls
+  App --> Port : Java calls
+  Infra ..|> Port
+  Infra --> Domain : stores current Game
+ }
+}
+component Browser
+User --> Browser
+Browser --> UI : HTTP GET
+Browser --> Web : REST / JSON
+@enduml
